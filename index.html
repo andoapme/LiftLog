@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift log</title>
+<meta name="claude:search" content="A personal gym workout logger for the phone. Each workout day you pick an exercise, set the weight and reps with big plus and minus buttons, and log each set; it shows what you lifted last time. A history list and a progress chart per exercise track personal records and estimated one-rep max over time. Dark charcoal and plate-yellow look, like a strength training notebook or set tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--card:light-dark(#f1f2f4,#1d1f22);--line:light-dark(#dcdee2,#2c2f33);--ink:light-dark(#111214,#f2f2f0);--mute:light-dark(#5d626b,#9aa0a8);--acc:#ffcf33;--accInk:#111214;--red:light-dark(#c62f35,#ff6b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#17181b;color:#f2f2f0;padding:20px 16px 26px}
+.top div{max-width:640px;margin:0 auto}
+.top h1{font-size:44px;font-weight:800}
+.top h1 span{color:var(--acc)}
+.top p{margin:6px 0 0;color:#b9bdc3}
+.note{max-width:640px;margin:10px auto 0;padding:10px 14px;border-radius:10px;background:var(--card);font-size:14px;color:var(--mute)}
+.note[hidden]{display:none}
+</style>
+<header class="top"><div>
+  <h1 id="title">What did you <span>lift</span> today?</h1>
+  <p id="sub">Loading your log…</p>
+</div></header>
+<div class="note" id="note" hidden></div>
+
+<main>
+
+<style>
+section[hidden]{display:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.datebar{justify-content:space-between;margin:18px 0 6px}
+.datebar input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px}
+label.l{display:block;font-weight:600;font-size:14px;color:var(--mute);margin:16px 0 6px}
+.exin{width:100%;font-size:20px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips button{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:500;min-height:40px}
+.chips button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.last{margin-top:10px;font-size:14px;color:var(--mute)}
+.last b{color:var(--ink)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.step{background:var(--card);border-radius:16px;padding:12px;text-align:center}
+.step small{font-weight:600;color:var(--mute)}
+.step .ctl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:4px;margin-top:6px}
+.step .ctl button{height:56px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:28px;font-weight:700}
+.step input{width:100%;text-align:center;border:0;background:none;font:800 44px "Barlow Condensed",sans-serif;padding:0}
+.log{width:100%;margin-top:14px;min-height:60px;border-radius:14px;background:var(--acc);color:var(--accInk);font:800 26px "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.log:disabled{opacity:.45}
+.groups{margin-top:26px}
+.grp{border-top:1px solid var(--line);padding:14px 0}
+.grp h3{font-size:24px;font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.grp h3 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.set{display:flex;align-items:center;gap:10px;padding:6px 0}
+.set .n{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
+.set .v{flex:1;text-align:left;font-size:18px;padding:4px 0;min-height:44px}
+.set .v b{font-family:"Barlow Condensed",sans-serif;font-size:24px}
+.set .x{width:44px;height:44px;border-radius:10px;color:var(--red);font-size:22px}
+.pr{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:6px;background:var(--acc);color:var(--accInk);font-size:12px;font-weight:700;vertical-align:middle}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+</style>
+<section id="v-today">
+  <div class="row datebar">
+    <h2 id="dayName" style="font-size:30px"></h2>
+    <input type="date" id="dayPick" aria-label="Workout date">
+  </div>
+  <label class="l" for="ex">Exercise</label>
+  <input class="exin" id="ex" list="exList" placeholder="e.g. Bench press" autocomplete="off" autocapitalize="words">
+  <datalist id="exList"></datalist>
+  <div class="chips" id="chips"></div>
+  <div class="last" id="last"></div>
+  <div class="steps">
+    <div class="step"><small>Weight (kg)</small>
+      <div class="ctl"><button data-s="w" data-d="-2.5" aria-label="Less weight">−</button><input id="w" inputmode="decimal" aria-label="Weight in kg"><button data-s="w" data-d="2.5" aria-label="More weight">+</button></div>
+    </div>
+    <div class="step"><small>Reps</small>
+      <div class="ctl"><button data-s="r" data-d="-1" aria-label="Fewer reps">−</button><input id="r" inputmode="numeric" aria-label="Reps"><button data-s="r" data-d="1" aria-label="More reps">+</button></div>
+    </div>
+  </div>
+  <button class="log" id="logBtn">Log set</button>
+  <div class="groups" id="groups"></div>
+</section>
+
+<style>
+.hday{border-top:1px solid var(--line);padding:14px 0}
+.hday button.open{display:block;width:100%;text-align:left;padding:0}
+.hday h3{font-size:22px}
+.hday h3 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:8px}
+.hday ul{list-style:none;margin:6px 0 0;padding:0;font-size:15px;color:var(--mute)}
+.hday li b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.btn2{min-height:44px;padding:0 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600}
+</style>
+<section id="v-hist" hidden>
+  <div class="tools"><h2 style="font-size:30px;flex:1">History</h2><button class="btn2" id="copyCsv">Copy as CSV</button></div>
+  <div id="hist"></div>
+</section>
+
+<style>
+.prog select{width:100%;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--card);border-radius:14px;padding:12px}
+.kpi .num{font-size:34px;font-weight:800}
+.kpi small{color:var(--mute);font-size:13px}
+.chart{background:var(--card);border-radius:16px;padding:12px 8px 6px}
+.chart svg{display:block;width:100%;height:240px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);padding:4px 8px 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:13px}
+</style>
+<section id="v-prog" class="prog" hidden>
+  <h2 style="font-size:30px;margin:18px 0 12px">Progress</h2>
+  <select id="progEx" aria-label="Exercise"></select>
+  <div id="progBody"></div>
+</section>
+
+<style>
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:14px}
+.card h3{font-size:24px;margin-bottom:6px}
+.card p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0}
+.days button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.days button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.sw{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}
+.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.tm{font-size:18px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.card textarea{width:100%;min-height:90px;font:14px/1.4 monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.msg{font-size:14px;color:var(--mute);min-height:20px;margin-top:6px}
+</style>
+<section id="v-set" hidden>
+  <h2 style="font-size:30px;margin:18px 0 0">Settings</h2>
+  <div class="card">
+    <h3>Workout reminder</h3>
+    <p>Get a notification on your workout days asking what you lifted.</p>
+    <label class="sw"><input type="checkbox" id="remOn"> Remind me</label>
+    <div class="days" id="remDays"></div>
+    <div class="row"><label for="remTime" style="font-weight:600">Time</label><input type="time" id="remTime" class="tm" value="18:00"></div>
+    <button class="log" id="remSave" style="font-size:22px;min-height:52px">Save reminder</button>
+    <div class="msg" id="remMsg"></div>
+  </div>
+  <div class="card">
+    <h3>Backup</h3>
+    <p>Your log is stored on this phone. Copy a backup now and then and keep it somewhere safe (a note, an email to yourself). Uninstalling the app deletes the log.</p>
+    <button class="btn2" id="bkCopy">Copy backup</button>
+    <label class="l" for="bkIn">Restore from a backup</label>
+    <textarea id="bkIn" placeholder="Paste a backup here"></textarea>
+    <button class="btn2" id="bkLoad" style="margin-top:8px">Restore</button>
+    <div class="msg" id="bkMsg"></div>
+  </div>
+</section>
+
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:#17181b;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{color:#b9bdc3;min-height:64px;font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.03em}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+</style>
+<nav>
+  <button data-v="today" class="on">Log</button>
+  <button data-v="hist">History</button>
+  <button data-v="prog">Progress</button>
+  <button data-v="set">Settings</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const nice=s=>parse(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fmtW=w=>(Math.round(w*100)/100).toString();
+const e1rm=(w,r)=>r<=1?w:w*(1+r/30);
+const LS='liftlog-days-v1';
+
+let days={};        // date -> {date, sets:[{ex,w,r,t}]}
+let db=null,base=null,mode='loading';
+let selDate=today(),view='today',progEx='';
+let draft={ex:'',w:20,r:8};
+let queue=Promise.resolve();
+
+/* ---------- storage ---------- */
+const readLocal=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}};
+const writeLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(days))}catch(e){}};
+
+function save(date){
+  const d=days[date];
+  if(mode==='db'){
+    const ref=db.doc(base+'/'+date);
+    queue=queue.then(()=>d&&d.sets.length?ref.set({date,sets:d.sets}):ref.delete())
+      .catch(()=>note('Could not save that change. Check your connection and try again.'));
+  }else writeLocal();
+}
+function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
+
+async function boot(){
+  if(window.Android){goLocal('');return}
+  const timer=setTimeout(()=>{if(mode==='loading')goLocal('Working offline: sets are saved on this phone only until your account connects.')},10000);
+  try{
+    const d=await window.claude?.use?.('db');
+    if(!d){clearTimeout(timer);goLocal('Not signed in: sets are saved on this phone only.');return}
+    const u=await window.claude.use('user');
+    const id=u&&await u.id();
+    if(!id){clearTimeout(timer);goLocal('Not signed in: sets are saved on this phone only.');return}
+    db=d;base='data/users/'+id;
+    let first=true;
+    db.collection(base).onSnapshot(snap=>{
+      clearTimeout(timer);
+      const fresh={};
+      snap.docs.forEach(s=>{const v=s.data();if(v&&v.date)fresh[v.date]={date:v.date,sets:(v.sets||[]).map(x=>({...x}))}});
+      const wasLocal=mode==='local';
+      days=fresh;mode='db';
+      if(first&&!snap.metadata?.fromCache){
+        first=false;
+        const loc=readLocal(),moved=Object.keys(loc).filter(k=>!days[k]&&loc[k].sets?.length);
+        moved.forEach(k=>{days[k]=loc[k];save(k)});
+        try{localStorage.removeItem(LS)}catch(e){}
+        if(wasLocal||moved.length)note('');
+      }
+      if(note&&$('#note').textContent.startsWith('Working offline'))note('');
+      render();
+    },()=>{clearTimeout(timer);if(mode!=='db')goLocal('Could not reach your saved log: sets are saved on this phone only for now.')});
+  }catch(e){clearTimeout(timer);goLocal('Sets are saved on this phone only.')}
+}
+function goLocal(msg){if(mode==='db')return;mode='local';days=readLocal();note(msg);render()}
+
+/* ---------- helpers ---------- */
+const sortedDates=()=>Object.keys(days).filter(k=>days[k].sets.length).sort().reverse();
+function exercises(){
+  const seen=new Map();
+  sortedDates().forEach(d=>days[d].sets.forEach(s=>{if(!seen.has(s.ex))seen.set(s.ex,d)}));
+  return [...seen.keys()];
+}
+function lastTime(ex,before){
+  for(const d of sortedDates()){if(d>=before)continue;const s=days[d].sets.filter(x=>x.ex===ex);if(s.length)return{d,s}}
+  return null;
+}
+function bestBefore(ex,date,t){
+  let b=0;
+  Object.values(days).forEach(day=>day.sets.forEach(s=>{if(s.ex===ex&&(day.date<date||(day.date===date&&s.t<t)))b=Math.max(b,s.w)}));
+  return b;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const n=sortedDates().length;
+  $('#sub').textContent=mode==='loading'?'Loading your log…':n?`${n} workout${n>1?'s':''} logged. Keep stacking.`:'Log your first set below.';
+  $('#title').innerHTML=selDate===today()?'What did you <span>lift</span> today?':'What did you <span>lift</span> that day?';
+  renderToday();
+  if(view==='hist')renderHist();
+  if(view==='prog')renderProg();
+}
+
+function renderToday(){
+  $('#dayName').textContent=selDate===today()?'Today, '+nice(selDate):nice(selDate);
+  $('#dayPick').value=selDate;
+  const exs=exercises();
+  $('#exList').innerHTML=exs.map(e=>`<option value="${esc(e)}">`).join('');
+  $('#chips').innerHTML=exs.slice(0,12).map(e=>`<button data-ex="${esc(e)}" class="${e===draft.ex?'on':''}">${esc(e)}</button>`).join('');
+  const ex=draft.ex.trim();
+  const lt=ex&&lastTime(ex,selDate);
+  $('#last').innerHTML=lt?`Last time (${esc(nice(lt.d))}): <b>${lt.s.map(s=>esc(fmtW(s.w))+'×'+esc(s.r)).join(', ')}</b>`:ex?'New exercise. Nice.':'';
+  if(document.activeElement!==$('#w'))$('#w').value=fmtW(draft.w);
+  if(document.activeElement!==$('#r'))$('#r').value=draft.r;
+  $('#logBtn').disabled=!ex||mode==='loading';
+  const day=days[selDate];
+  if(!day||!day.sets.length){$('#groups').innerHTML='<p class="empty">No sets yet for this day.</p>';return}
+  const order=[];day.sets.forEach(s=>{if(!order.includes(s.ex))order.push(s.ex)});
+  $('#groups').innerHTML=order.map(e=>{
+    const ss=day.sets.map((s,i)=>({...s,i})).filter(s=>s.ex===e);
+    const vol=ss.reduce((a,s)=>a+s.w*s.r,0);
+    return `<div class="grp"><h3>${esc(e)}<small>${ss.length} set${ss.length>1?'s':''} · ${esc(fmtW(vol))} kg volume</small></h3>`+
+      ss.map((s,k)=>{const pr=s.w>0&&s.w>bestBefore(e,selDate,s.t);
+        return `<div class="set"><span class="n">${k+1}</span><button class="v" data-use="${s.i}"><b>${esc(fmtW(s.w))}</b> kg × <b>${esc(s.r)}</b>${pr?'<span class="pr">PR</span>':''}</button><button class="x" data-del="${s.i}" aria-label="Delete set">×</button></div>`}).join('')+'</div>';
+  }).join('');
+}
+
+function renderHist(){
+  const ds=sortedDates();
+  if(!ds.length){$('#hist').innerHTML='<p class="empty">Your workouts will show up here.</p>';return}
+  $('#hist').innerHTML=ds.map(d=>{
+    const by={};days[d].sets.forEach(s=>(by[s.ex]=by[s.ex]||[]).push(esc(fmtW(s.w))+'×'+esc(s.r)));
+    return `<div class="hday"><button class="open" data-day="${d}"><h3>${esc(nice(d))}<small>${days[d].sets.length} sets</small></h3><ul>${Object.keys(by).map(e=>`<li><b>${esc(e)}</b> ${by[e].join(' · ')}</li>`).join('')}</ul></button></div>`;
+  }).join('');
+}
+
+function renderProg(){
+  const exs=exercises();
+  if(!exs.length){$('#progEx').innerHTML='';$('#progBody').innerHTML='<p class="empty">Log a few workouts to see your progress.</p>';return}
+  if(!exs.includes(progEx))progEx=draft.ex&&exs.includes(draft.ex)?draft.ex:exs[0];
+  $('#progEx').innerHTML=exs.slice().sort().map(e=>`<option ${e===progEx?'selected':''}>${esc(e)}</option>`).join('');
+  const rows=Object.keys(days).sort().map(d=>{const s=days[d].sets.filter(x=>x.ex===progEx);if(!s.length)return null;
+    return{d,top:Math.max(...s.map(x=>x.w)),e:Math.max(...s.map(x=>e1rm(x.w,x.r))),vol:s.reduce((a,x)=>a+x.w*x.r,0),n:s.length,best:s.reduce((a,x)=>x.w>a.w||(x.w===a.w&&x.r>a.r)?x:a)}}).filter(Boolean);
+  const pr=Math.max(...rows.map(r=>r.top)),pe=Math.max(...rows.map(r=>r.e));
+  $('#progBody').innerHTML=`<div class="kpis"><div class="kpi"><div class="num">${esc(fmtW(pr))}</div><small>Heaviest (kg)</small></div><div class="kpi"><div class="num">${esc(fmtW(Math.round(pe*10)/10))}</div><small>Est. 1-rep max</small></div><div class="kpi"><div class="num">${rows.length}</div><small>Sessions</small></div></div>
+  <div class="chart"><svg id="chart" role="img" aria-label="Progress chart"></svg><div class="legend"><span><i style="background:var(--acc)"></i>Heaviest set</span><span><i style="background:var(--mute)"></i>Est. 1-rep max</span></div></div>
+  <table><thead><tr><th>Date</th><th>Best set</th><th>Sets</th><th>Volume</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr><td>${esc(nice(r.d))}</td><td>${esc(fmtW(r.best.w))}×${esc(r.best.r)}</td><td>${r.n}</td><td>${esc(fmtW(r.vol))}</td></tr>`).join('')}</tbody></table>`;
+  chartRows=rows;drawChart();
+}
+
+let chartRows=[];
+function drawChart(){
+  const svg=$('#chart');if(!svg)return;
+  const W=svg.clientWidth||320,H=240,L=40,R=12,T=14,B=28,rows=chartRows;
+  const vals=rows.flatMap(r=>[r.top,r.e]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<5){lo-=5;hi+=5}
+  const pad2=(hi-lo)*.1;lo=Math.max(0,lo-pad2);hi+=pad2;
+  const x=i=>rows.length===1?(L+W-R)/2:L+i*(W-L-R)/(rows.length-1);
+  const y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  const line=(k,c,dash)=>`<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" ${dash?'stroke-dasharray="5 5"':''} points="${rows.map((r,i)=>x(i)+','+y(r[k])).join(' ')}"/>`+rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[k])}" r="${dash?3:4.5}" fill="${c}"/>`).join('');
+  const ticks=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`).join('');
+  const dl=rows.length?`<text x="${x(0)}" y="${H-8}" font-size="12" fill="var(--mute)" text-anchor="${rows.length===1?'middle':'start'}">${esc(nice(rows[0].d))}</text>`+(rows.length>1?`<text x="${x(rows.length-1)}" y="${H-8}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(nice(rows[rows.length-1].d))}</text>`:''):'';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=ticks+line('e','var(--mute)',true)+line('top','var(--acc)')+dl;
+}
+const ro=new ResizeObserver(()=>drawChart());ro.observe(document.body);
+
+/* ---------- actions ---------- */
+function setDraftEx(e){
+  draft.ex=e;$('#ex').value=e;
+  const today_=days[selDate]?.sets.filter(s=>s.ex===e)||[];
+  const src=today_.length?today_[today_.length-1]:(lastTime(e,selDate)?.s[0]);
+  if(src){draft.w=src.w;draft.r=src.r}
+  renderToday();snap();
+}
+function snap(){window.claude?.hot?.snapshot?.(()=>({draft,selDate,view}))}
+
+$('#ex').addEventListener('input',e=>{draft.ex=e.target.value;renderToday();snap()});
+$('#ex').addEventListener('change',e=>setDraftEx(e.target.value.trim()));
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)setDraftEx(b.dataset.ex)});
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.s,dl=Number(b.dataset.d);draft[k]=Math.max(0,Math.round((Number(draft[k])+dl)*100)/100);
+  if(k==='r')draft.r=Math.max(1,draft.r);
+  $('#'+k).value=k==='w'?fmtW(draft.w):draft.r;snap();
+}));
+$('#w').addEventListener('input',e=>{const v=parseFloat(e.target.value.replace(',','.'));if(!isNaN(v))draft.w=Math.max(0,v);snap()});
+$('#r').addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(!isNaN(v))draft.r=Math.max(1,v);snap()});
+for(const id of['#w','#r'])$(id).addEventListener('blur',()=>renderToday());
+
+$('#logBtn').addEventListener('click',()=>{
+  const ex=draft.ex.trim();if(!ex)return;
+  const w=Number(draft.w),r=Number(draft.r);if(!(r>0)||!(w>=0))return;
+  const d=days[selDate]||(days[selDate]={date:selDate,sets:[]});
+  d.sets=[...d.sets,{ex,w,r,t:Date.now()}];
+  save(selDate);render();
+  const b=$('#logBtn');b.textContent='Logged ✓';setTimeout(()=>b.textContent='Log set',900);
+});
+$('#groups').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]'),use=e.target.closest('[data-use]');
+  if(del){const d=days[selDate];d.sets=d.sets.filter((_,i)=>i!==Number(del.dataset.del));save(selDate);render()}
+  else if(use){const s=days[selDate].sets[Number(use.dataset.use)];draft={ex:s.ex,w:s.w,r:s.r};$('#ex').value=s.ex;renderToday();snap()}
+});
+$('#dayPick').addEventListener('change',e=>{if(e.target.value){selDate=e.target.value;render();snap()}});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){selDate=b.dataset.day;show('today')}});
+$('#progEx').addEventListener('change',e=>{progEx=e.target.value;renderProg()});
+$('#copyCsv').addEventListener('click',async()=>{
+  const lines=['date,exercise,set,weight_kg,reps'];
+  Object.keys(days).sort().forEach(d=>{const c={};days[d].sets.forEach(s=>{c[s.ex]=(c[s.ex]||0)+1;lines.push([d,'"'+s.ex.replace(/"/g,'""')+'"',c[s.ex],s.w,s.r].join(','))})});
+  const b=$('#copyCsv');
+  try{await copyText(lines.join('\n'));b.textContent='Copied ✓'}catch(err){b.textContent='Copy failed'}
+  setTimeout(()=>b.textContent='Copy as CSV',1500);
+});
+async function copyText(t){if(window.Android){Android.copy(t);return}await navigator.clipboard.writeText(t)}
+function show(v){
+  view=v;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  for(const k of['today','hist','prog','set'])$('#v-'+k).hidden=k!==v;
+  render();window.scrollTo(0,0);snap();
+}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+
+const DAYS=[['Mo',2],['Tu',3],['We',4],['Th',5],['Fr',6],['Sa',7],['Su',1]];
+let rem={on:false,days:[2,4,6],h:18,m:0};
+function loadRem(){try{if(window.Android)rem={...rem,...JSON.parse(Android.getReminder())}}catch(e){}drawRem()}
+function drawRem(){
+  $('#remOn').checked=rem.on;
+  $('#remTime').value=pad(rem.h)+':'+pad(rem.m);
+  $('#remDays').innerHTML=DAYS.map(([n,v])=>`<button data-d="${v}" class="${rem.days.includes(v)?'on':''}" aria-pressed="${rem.days.includes(v)}">${n}</button>`).join('');
+}
+$('#remDays').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const v=Number(b.dataset.d);rem.days=rem.days.includes(v)?rem.days.filter(x=>x!==v):[...rem.days,v];drawRem()});
+$('#remOn').addEventListener('change',e=>{rem.on=e.target.checked});
+$('#remSave').addEventListener('click',()=>{
+  const [h,m]=($('#remTime').value||'18:00').split(':').map(Number);rem.h=h;rem.m=m;rem.on=$('#remOn').checked;
+  if(rem.on&&!rem.days.length){$('#remMsg').textContent='Pick at least one day.';return}
+  try{Android.setReminder(JSON.stringify(rem));$('#remMsg').textContent=rem.on?'Saved. You will get a reminder at '+pad(h)+':'+pad(m)+' on your workout days.':'Reminders are off.'}
+  catch(e){$('#remMsg').textContent='Reminders only work in the Android app.'}
+});
+$('#bkCopy').addEventListener('click',async()=>{
+  try{await copyText(JSON.stringify({app:'liftlog',v:1,days}));$('#bkMsg').textContent='Backup copied. Paste it somewhere safe.'}catch(e){$('#bkMsg').textContent='Could not copy.'}
+});
+$('#bkLoad').addEventListener('click',()=>{
+  try{
+    const o=JSON.parse($('#bkIn').value),d=o.days||o;let n=0;
+    for(const k of Object.keys(d)){const v=d[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&v&&Array.isArray(v.sets)){days[k]={date:k,sets:v.sets.filter(s=>s&&typeof s.ex==='string'&&isFinite(s.w)&&isFinite(s.r)).map(s=>({ex:s.ex,w:Number(s.w),r:Number(s.r),t:Number(s.t)||0}))};n++}}
+    writeLocal();render();$('#bkIn').value='';$('#bkMsg').textContent=n?`Restored ${n} workout day${n>1?'s':''}.`:'Nothing to restore in that text.';
+  }catch(e){$('#bkMsg').textContent='That does not look like a Lift log backup.'}
+});
+if(!window.Android)document.querySelector('[data-v="set"]').hidden=true;else loadRem();
+
+function start(saved){
+  if(saved&&saved.draft){draft={...draft,...saved.draft};selDate=saved.selDate||selDate;$('#ex').value=draft.ex}
+  if(saved&&saved.view&&saved.view!=='today')show(saved.view);else render();
+  boot();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
